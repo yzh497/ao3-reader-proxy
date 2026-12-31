@@ -15,7 +15,7 @@ const BROWSER_HEADERS = {
   'sec-ch-ua-platform': '"Windows"'
 };
 
-const UPSTREAM_TIMEOUT_MS = 18000;
+const UPSTREAM_TIMEOUT_MS = 40000;
 
 export async function onRequest(context) {
   const u = new URL(context.request.url);
