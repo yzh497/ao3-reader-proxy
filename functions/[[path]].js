@@ -15,6 +15,8 @@ const BROWSER_HEADERS = {
   'sec-ch-ua-platform': '"Windows"'
 };
 
+const UPSTREAM_TIMEOUT_MS = 18000;
+
 export async function onRequest(context) {
   const u = new URL(context.request.url);
   const q = u.searchParams.get('url');
@@ -29,7 +31,20 @@ export async function onRequest(context) {
   if (!target.startsWith(PREFIX)) {
     return new Response('仅允许转发 archiveofourown.org', { status: 403 });
   }
-  const resp = await fetch(target, { headers: BROWSER_HEADERS });
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  let resp;
+  try {
+    resp = await fetch(target, { headers: BROWSER_HEADERS, signal: controller.signal });
+  } catch (e) {
+    clearTimeout(timer);
+    return new Response('upstream timeout', {
+      status: 504,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
+    });
+  }
+  clearTimeout(timer);
   return new Response(await resp.text(), {
     status: resp.status,
     headers: {
