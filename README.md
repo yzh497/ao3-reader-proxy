@@ -1,5 +1,8 @@
-# AO3 读取中转
+# AO3 读取中转（Pages 版）
 
-[![一键部署](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yzh497/ao3-reader-proxy)
+Cloudflare Pages 项目，用 Pages Functions 转发 archiveofourown.org 的页面。
 
-点上面的「一键部署」按钮 → 用邮箱登录 → 点「部署」→ 复制生成的那串网址。
+- 函数入口：`functions/[[path]].js`
+- 静态首页：`public/index.html`
+
+部署后在 Cloudflare Pages 中连接本仓库：框架预设选「无」，构建命令留空，构建输出目录填 `public`。
