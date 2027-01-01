@@ -16,6 +16,20 @@ const BROWSER_HEADERS = {
 };
 
 const UPSTREAM_TIMEOUT_MS = 30000;
+let cachedCookie = '';
+
+async function warmCookie() {
+  if (cachedCookie) return cachedCookie;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 12000);
+    const r = await fetch(PREFIX, { headers: BROWSER_HEADERS, redirect: 'manual', signal: ctrl.signal });
+    clearTimeout(t);
+    const sc = r.headers.get('set-cookie');
+    if (sc) cachedCookie = sc.split(';')[0];
+  } catch (e) {}
+  return cachedCookie;
+}
 
 export async function onRequest(context) {
   const u = new URL(context.request.url);
@@ -32,11 +46,15 @@ export async function onRequest(context) {
     return new Response('仅允许转发 archiveofourown.org', { status: 403 });
   }
 
+  const headers = { ...BROWSER_HEADERS };
+  const cookie = await warmCookie();
+  if (cookie) headers['Cookie'] = cookie;
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
   let resp;
   try {
-    resp = await fetch(target, { headers: BROWSER_HEADERS, signal: controller.signal });
+    resp = await fetch(target, { headers, signal: controller.signal });
   } catch (e) {
     clearTimeout(timer);
     return new Response('upstream timeout', {
